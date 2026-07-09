@@ -247,18 +247,20 @@ const EX=[
  ['di3','Di','Butterfly (Pec Deck)','3 × 12–15','I',2.5],
  ['di4','Di','Schulterdrücken Maschine','3 × 8–12','O',2.0],
  ['di5','Di','Seitheben am Kabel','3 × 12–15','I',1.25],
+ ['di8','Di','Frontheben am Kabel','3 × 12–15','I',1.25],
  ['di6','Di','Reverse Butterfly','3 × 15','I',2.5],
  ['di7','Di','Trizeps-Pushdown Kabel','3 × 10–12','I',2.5],
  ['mi1','Mi','Latzug (breit)','3–4 × 8–10','O',2.5],
  ['mi2','Mi','Rudermaschine','3 × 8–12','O',2.5],
  ['mi3','Mi','Kabelrudern eng','3 × 10–12','O',2.5],
+ ['mi8','Mi','Schräg-Latzug (Maschine)','3 × 8–12','O',2.5],
  ['mi4','Mi','Face Pulls','3 × 15','I',1.25],
  ['mi5','Mi','SZ-Curl|frei','3 × 8–12','I',2.5],
  ['mi6','Mi','Hammer Curls|frei','2–3 × 10–12','I',2.0],
+ ['mi9','Mi','Bizeps-Curl am Kabel','3 × 10–12','I',2.0,[1,12]],
  ['mi7','Mi','Core: Kabel-Crunch (+ Gewicht)','3 × 12–15','I',2.5],
  ['fr1','Fr','Beinpresse','3–4 × 8–12','U',2.5],
  ['fr2','Fr','Beinstrecker (Leg Extension)','3 × 10–12','I',2.5],
- ['fr3','Fr','Einbeinige Beinpresse','3 × 10 / Seite','U',2.0],
  ['fr4','Fr','Beinbeuger sitzend (Leg Curl)','3 × 10–12','I',2.5],
  ['fr5','Fr','Wadenheben (Maschine)','4 × 12–15','I',2.5],
  ['fr6','Fr','Core: Beinheben / Kapitänsstuhl (+ Gewicht)','3 × 12','I',1.25],
@@ -266,6 +268,7 @@ const EX=[
  ['sa1','Sa','Brustpresse (Maschine)','3 × 8–12','O',2.5],
  ['sa2','Sa','Latzug (eng, Untergriff)','3 × 8–12','O',2.5],
  ['sa3','Sa','Schulterdrücken Maschine','3 × 8–12','O',2.0],
+ ['sa7','Sa','Seitheben am Kabel','3 × 12–15','I',1.25],
  ['sa4','Sa','Reverse Butterfly','3 × 12–15','I',1.25],
  ['sa5','Sa','Bizeps-Curl|frei','3 × 10–12','I',2.5],
  ['sa6','Sa','Trizeps-Drücken|frei','3 × 10–12','I',2.0],
@@ -276,7 +279,7 @@ const EX=[
  ['so5','So','Abduktoren-Maschine','3 × 15','I',2.5],
  ['so6','So','Core: Crunch-Maschine (+ Gewicht)','3 × 12–15','I',2.5],
  ['so7','So','Core: Heel/Toe Touches (seitlich)','3 × 15 / Seite','core',null],
-].map(a=>({id:a[0],day:a[1],name:a[2],reps:a[3],cat:a[4],incr:a[5],loaded:a[4]!=='core'}));
+].map(a=>({id:a[0],day:a[1],name:a[2],reps:a[3],cat:a[4],incr:a[5],loaded:a[4]!=='core',weeks:a[6]||null}));
 
 const STRETCH=[
  ['Hüftbeuger halbkniend / Couch Stretch','2 × 30–45 s / Seite','Wichtigste Übung. Po anspannen, Becken aufrichten – nicht ins Hohlkreuz fallen.'],
@@ -349,9 +352,12 @@ function renderStrip(){
      onclick="setWeek(${w.n})">${w.n}</div>`).join('');
   const on=$('wkStrip').querySelector('.on');if(on)on.scrollIntoView({inline:'center',block:'nearest'});
 }
+function isRestDay(d,w){return d.rest||(w===1&&(d.k==='Di'||d.k==='Mi'));}
+function activeInWeek(e,w){return !e.weeks||(w>=e.weeks[0]&&w<=e.weeks[1]);}
 function renderDays(){
-  $('dayChips').innerHTML=DAYS.map(d=>`<div class="chip ${d.k===state.day?'on':''} ${d.rest?'rest':''}"
-    onclick="setDay('${d.k}')"><div class="d cond">${d.k}</div><div class="f">${d.rest?'Ruhe':d.focus}</div></div>`).join('');
+  $('dayChips').innerHTML=DAYS.map(d=>{const r=isRestDay(d,state.week);
+    return `<div class="chip ${d.k===state.day?'on':''} ${r?'rest':''}"
+    onclick="setDay('${d.k}')"><div class="d cond">${d.k}</div><div class="f">${r?'Ruhe':d.focus}</div></div>`}).join('');
 }
 function exCard(ex){
   const w=state.week,dl=WEEKS[w-1].deload;
@@ -384,13 +390,14 @@ function exCard(ex){
 function renderTraining(){
   renderWeekHead();renderStrip();renderDays();
   const d=DAYS.find(x=>x.k===state.day);const c=$('sec-training');
-  if(d.rest){
+  if(isRestDay(d,state.week)){
+    const startWeek=state.week===1&&!d.rest;
     c.innerHTML=`<div class="rest-card"><div class="ic">🌙</div><h3>Ruhetag</h3>
-      <p>Heute kein Krafttraining. Ideal für die <span class="link" onclick="setTab('dehnen')">Hohlkreuz-Dehnroutine</span>
+      <p>${startWeek?'Einstiegswoche – Training startet ab Freitag. ':'Heute kein Krafttraining. '}Ideal für die <span class="link" onclick="setTab('dehnen')">Hohlkreuz-Dehnroutine</span>
       und optional lockeres <span class="link" onclick="setTab('cardio')">Zone-2-Cardio</span> oder einen Spaziergang (8–10k Schritte).</p></div>`;
     return;
   }
-  const list=EX.filter(e=>e.day===state.day);
+  const list=EX.filter(e=>e.day===state.day&&activeInWeek(e,state.week));
   c.innerHTML=`<div class="day-title"><h2 class="cond">${d.focus}</h2><span>${d.sub}</span></div>
     <div class="warmup"><b>Vorher:</b> ~8 Min Aufwärmen inkl. Hüftbeuger-Dehnung & Cat-Cow (Hohlkreuz).</div>
     ${list.map(exCard).join('')}
@@ -454,8 +461,8 @@ function setStart(id,v){const n=parseFloat(String(v).replace(',','.'));
   const cards=$('sec-training').querySelectorAll('.card');
   renderCardsInPlace();}
 function renderCardsInPlace(){
-  const d=DAYS.find(x=>x.k===state.day);if(d.rest)return;
-  const list=EX.filter(e=>e.day===state.day);
+  const d=DAYS.find(x=>x.k===state.day);if(isRestDay(d,state.week))return;
+  const list=EX.filter(e=>e.day===state.day&&activeInWeek(e,state.week));
   const active=document.activeElement;const aid=active&&active.closest('.card')?
     active.closest('.card').querySelector('input')?.getAttribute('oninput'):null;
   const cards=$('sec-training').querySelectorAll('.card');
