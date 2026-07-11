@@ -211,7 +211,7 @@ nav{position:fixed;bottom:0;left:0;right:0;max-width:480px;margin:0 auto;z-index
 
 <script>
 /* ---------- progression model (identisch zur Excel) ---------- */
-const RATES={U:{1:.035,2:.020,3:.012,4:.008},O:{1:.025,2:.015,3:.010,4:.006},I:{1:.018,2:.012,3:.008,4:.005}};
+const RATES={U:{1:.050,2:.020,3:.012,4:.008},O:{1:.035,2:.015,3:.010,4:.006},I:{1:.025,2:.012,3:.008,4:.005}};
 const DELOADS=new Set([7,14,21]); const DELOAD_PCT=.88; const NWEEKS=26;
 const START=new Date(Date.UTC(2026,6,6)); // Mo 06.07.2026
 function blockOf(w){if(w===1||DELOADS.has(w))return null;if(w<=6)return 1;if(w<=13)return 2;if(w<=20)return 3;return 4;}
@@ -243,13 +243,14 @@ const DAYS=[
 // [id, day, name, reps, cat, incr]  cat 'core' = Körpergewicht (Wdh/Zeit)
 const EX=[
  ['di1','Di','Schrägbankdrücken Langhantel','3–4 × 8–10','O',2.5],
- ['di2','Di','Flachbank Langhantel','3 × 8–12','O',2.5],
+ ['di2','Di','Flachbank Kurzhantel','3 × 8–12','O',2],
  ['di3','Di','Butterfly (Pec Deck)','3 × 12–15','I',2.5],
  ['di4','Di','Schulterdrücken Maschine','3 × 8–12','O',2.0],
  ['di5','Di','Seitheben am Kabel','3 × 12–15','I',1.25],
  ['di8','Di','Frontheben am Kabel','3 × 12–15','I',1.25],
  ['di6','Di','Reverse Butterfly','3 × 15','I',2.5],
  ['di7','Di','Trizeps-Pushdown Kabel','3 × 10–12','I',2.5],
+ ['di9','Di','Trizeps Overhead-Extension|Kabel/SZ über Kopf','3 × 10–12','I',2.5],
  ['mi1','Mi','Latzug (breit)','3–4 × 8–10','O',2.5],
  ['mi2','Mi','Rudermaschine','3 × 8–12','O',2.5],
  ['mi3','Mi','Kabelrudern eng','3 × 10–12','O',2.5],
@@ -296,8 +297,9 @@ const CARDIO=[
 ];
 
 /* ---------- storage ---------- */
+const DEFAULT_STARTS={mi1:40,mi2:50,mi3:67.5,mi8:50,mi4:17.5,mi5:15,mi6:10,mi9:17.5,mi7:20,fr1:120,fr2:30,fr4:40,fr5:80,so1:140};
 let starts={};
-try{const s=localStorage.getItem('kk_starts');if(s)starts=JSON.parse(s);}catch(e){}
+try{const s=localStorage.getItem('kk_starts');starts=s?JSON.parse(s):{...DEFAULT_STARTS};}catch(e){starts={...DEFAULT_STARTS};}
 function save(){try{localStorage.setItem('kk_starts',JSON.stringify(starts));}catch(e){}}
 
 /* ---------- state ---------- */
@@ -382,8 +384,9 @@ function exCard(ex){
     ${sparkline(ex)}
     <div class="editrow"><label>Start W1</label>
       <input type="number" inputmode="decimal" step="${ex.incr}" value="${s??''}" placeholder="0"
+        ${currentWeek()>=3?'disabled':''}
         oninput="setStart('${ex.id}',this.value)"><span class="k">kg</span>
-      <span class="hint">Einmal eintragen – alle Wochen rechnen sich automatisch.</span>
+      <span class="hint">${currentWeek()>=3?'Gesperrt ab Woche 3 – Baseline bleibt fix.':'Einmal eintragen – alle Wochen rechnen sich automatisch.'}</span>
     </div>
   </div>`;
 }
